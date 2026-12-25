@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>البروتوزوا · ٧ كائنات</title>
+<style>
+  :root{
+    --bg:#f4f5f3; --card:#ffffff; --ink:#17211d; --muted:#5d6b64;
+    --line:#e2e6e2; --accent:#0f7b6c; --accent-soft:#e6f3f0;
+    --good:#128a4a; --good-soft:#e6f6ec; --bad:#c02b2b; --bad-soft:#fbeaea;
+    --chip:#eef2ef;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#111614; --card:#19201d; --ink:#e9efeb;
+      --muted:#9daba3; --line:#2a332e; --accent:#4fc3ae; --accent-soft:#1d2b27;
+      --good:#4cc98a; --good-soft:#16281f; --bad:#ef7a7a; --bad-soft:#2b1a1a;
+      --chip:#222b26;
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,"Noto Naskh Arabic",sans-serif;
+    font-size:17px; line-height:1.6;
+    -webkit-text-size-adjust:100%;
+    padding-bottom:32px;
+  }
+  header{
+    position:sticky; top:0; z-index:10;
+    background:var(--bg);
+    border-bottom:1px solid var(--line);
+    padding:10px 14px 8px;
+  }
+  .tabs{display:flex; gap:8px}
+  .tab{
+    flex:1; appearance:none; border:1px solid var(--line); background:var(--card);
+    color:var(--ink); font:inherit; font-weight:700; font-size:16px;
+    padding:11px 8px; border-radius:12px; cursor:pointer;
+  }
+  .tab[aria-selected="true"]{
+    background:var(--accent); border-color:var(--accent); color:#fff;
+  }
+  @media (prefers-color-scheme: dark){
+    .tab[aria-selected="true"]{color:#06201b}
+  }
+  main{padding:14px 14px 0; max-width:640px; margin:0 auto}
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:16px;
+    padding:14px; margin-bottom:14px;
+  }
+  .shot{
+    width:100%; aspect-ratio:1/1; object-fit:cover; border-radius:12px;
+    background:var(--chip); display:block;
+  }
+  .en{font-size:21px; font-weight:800; letter-spacing:.2px; margin:12px 0 2px; direction:ltr; text-align:left}
+  .pron{font-size:13px; color:var(--muted); direction:ltr; text-align:left; margin-bottom:6px}
+  .ar{font-size:15px; color:var(--muted); margin-bottom:10px}
+  .chip{
+    display:inline-block; background:var(--accent-soft); color:var(--accent);
+    border-radius:999px; padding:4px 12px; font-size:14px; font-weight:700; direction:ltr;
+  }
+  .row{margin-top:12px; padding-top:10px; border-top:1px dashed var(--line)}
+  .lbl{font-size:13px; font-weight:800; color:var(--muted); margin-bottom:2px}
+  .val{font-size:16px}
+  .trick{color:var(--accent); font-weight:700}
+  .counters{display:flex; gap:8px; margin-bottom:12px; font-weight:800; font-size:15px}
+  .pill{border-radius:999px; padding:6px 12px; background:var(--chip); color:var(--muted)}
+  .pill.good{background:var(--good-soft); color:var(--good)}
+  .pill.bad{background:var(--bad-soft); color:var(--bad)}
+  .q{font-size:15px; color:var(--muted); font-weight:700; margin:10px 0 6px}
+  .opts{display:flex; flex-wrap:wrap; gap:8px}
+  .opt{
+    appearance:none; font:inherit; font-size:15px; font-weight:600;
+    background:var(--card); color:var(--ink); border:1px solid var(--line);
+    border-radius:12px; padding:10px 14px; cursor:pointer; min-height:44px;
+    direction:ltr;
+  }
+  .opt[data-lang="ar"]{direction:rtl}
+  .opt:disabled{cursor:default; opacity:.85}
+  .opt.right{background:var(--good-soft); border-color:var(--good); color:var(--good); opacity:1}
+  .opt.wrong{background:var(--bad-soft); border-color:var(--bad); color:var(--bad); opacity:1}
+  .next{
+    width:100%; margin-top:14px; appearance:none; font:inherit; font-weight:800; font-size:17px;
+    background:var(--accent); color:#fff; border:0; border-radius:14px; padding:14px; cursor:pointer;
+  }
+  @media (prefers-color-scheme: dark){ .next{color:#06201b} }
+  .next[hidden]{display:none}
+  .verdict{font-weight:800; margin-top:10px}
+  .verdict.ok{color:var(--good)}
+  .verdict.no{color:var(--bad)}
+  .big{font-size:26px; font-weight:900; text-align:center; margin:6px 0 4px}
+  .sub{text-align:center; color:var(--muted); margin-bottom:14px}
+  .hidden{display:none}
+  footer{max-width:640px;margin:0 auto;padding:4px 14px 0;color:var(--muted);font-size:13px;text-align:center}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="tabs" role="tablist">
+    <button class="tab" id="tab-review" role="tab" aria-selected="true" onclick="setMode('review')">مراجعة</button>
+    <button class="tab" id="tab-quiz" role="tab" aria-selected="false" onclick="setMode('quiz')">اختبار</button>
+  </div>
+</header>
+
+<main>
+  <section id="view-review"></section>
+
+  <section id="view-quiz" class="hidden">
+    <div class="card" id="quiz-body"></div>
+    <div id="quiz-result"></div>
+  </section>
+</main>
+
+<footer>الصور من ملفك</footer>
+
+<script>
+const ORGS = [
+  {
+    id:"amoeba", en:"Amoeba proteus", pron:"A-moe-ba pro-te-us", ar:"أميبا بروتيوس",
+    cls:"Sarcodina",
+    know:"جسم غير منتظم + أرجل كاذبة (pseudopodia) بتطلع وتختفي",
+    trick:"بلوب بيطلّع إيدين ويشيلها",
+    img:"amoeba.jpg"
+  },
+  {
+    id:"entamoeba", en:"Entamoeba histolytica", pron:"En-ta-moe-ba his-to-lyt-i-ca", ar:"إنتاميبا هيستوليتيكا",
+    cls:"Sarcodina",
+    know:"نواة واحدة، karyosome في نص النواة بالظبط + حبيبات على الغشاء",
+    trick:"هيستو = هست في النص، النقطة في نص النواة",
+    img:"entamoeba.jpg"
+  },
+  {
+    id:"euglena", en:"Euglena viridis", pron:"Eu-gle-na vi-ri-dis", ar:"يوجلينا فيريديس",
+    cls:"Mastigophora",
+    know:"أخضر + نقطة حمرا (eyespot) + سوط واحد من المقدمة",
+    trick:"يوجلينا عينيها حمرا، الأحمر هو الشاهد",
+    img:"euglena.jpg"
+  },
+  {
+    id:"trypanosoma", en:"Trypanosoma sp.", pron:"Try-pa-no-so-ma sp.", ar:"تريبانوزوما",
+    cls:"Mastigophora",
+    know:"مغزلي منحني في الدم + نقطة غامقة (kinetoplast) في الآخر",
+    trick:"دودة بتلوي علم (undulating membrane) ومفيش أخضر",
+    img:"trypanosoma.jpg"
+  },
+  {
+    id:"paramecium", en:"Paramecium caudatum", pron:"Pa-ra-me-ci-um cau-da-tum", ar:"باراميسيوم كوداتوم",
+    cls:"Ciliophora",
+    know:"شكل شبشب + oral groove على الجنب (مش في الطرف)",
+    trick:"شبشب والشق على الجنب، والبالانتيديوم بيضة من غير شق",
+    img:"paramecium.jpg"
+  },
+  {
+    id:"balantidium", en:"Balantidium coli", pron:"Ba-lan-ti-di-um co-li", ar:"بالانتيديوم كوالي",
+    cls:"Ciliophora",
+    know:"بيضة كبيرة ٥٠–٧٠ µm + macronucleus شكل فاصوليا في النص",
+    trick:"الفاصوليا: نواته حبة فاصوليا جوه بيضة كبيرة",
+    img:"balantidium.jpg"
+  },
+  {
+    id:"plasmodium", en:"Plasmodium sp.", pron:"Plas-mo-di-um sp.", ar:"بلازموديوم",
+    cls:"Sporozoa",
+    know:"حلقة صغيرة جوه كرية دم حمرا + نقطة كروماتين حمرا على الحرف",
+    trick:"خاتم جوه كرية (signet ring) والنقطة على الحرف",
+    img:"plasmodium.jpg"
+  }
+];
+
+const CLASSES = ["Sarcodina","Mastigophora","Ciliophora","Sporozoa"];
+
+/* ---------- helpers ---------- */
+function el(tag, cls, text){
+  const n = document.createElement(tag);
+  if(cls) n.className = cls;
+  if(text !== undefined) n.textContent = text;
+  return n;
+}
+function shuffle(a){
+  const r = a.slice();
+  for(let i=r.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [r[i],r[j]] = [r[j],r[i]];
+  }
+  return r;
+}
+
+/* ---------- review ---------- */
+function renderReview(){
+  const box = document.getElementById("view-review");
+  box.innerHTML = "";
+  ORGS.forEach(o=>{
+    const card = el("div","card");
+    const img = el("img","shot");
+    img.src = o.img; img.alt = o.en; img.loading = "lazy";
+    card.appendChild(img);
+    card.appendChild(el("div","en", o.en));
+    card.appendChild(el("div","pron", o.pron));
+    card.appendChild(el("div","ar", o.ar));
+    const chip = el("div","chip", "Protozoa · " + o.cls);
+    card.appendChild(chip);
+
+    const r1 = el("div","row");
+    r1.appendChild(el("div","lbl","تعرفه من"));
+    r1.appendChild(el("div","val", o.know));
+    card.appendChild(r1);
+
+    const r2 = el("div","row");
+    r2.appendChild(el("div","lbl","الحبشتكنة"));
+    r2.appendChild(el("div","val trick", o.trick));
+    card.appendChild(r2);
+
+    box.appendChild(card);
+  });
+}
+
+/* ---------- quiz ---------- */
+let queue = [], idx = 0, right = 0, wrong = 0, missed = [], answeredName = false, answeredClass = false, curOK = true;
+
+function startQuiz(){
+  queue = shuffle(ORGS);
+  idx = 0; right = 0; wrong = 0; missed = [];
+  document.getElementById("quiz-result").innerHTML = "";
+  document.getElementById("quiz-body").classList.remove("hidden");
+  renderQuestion();
+}
+
+function renderQuestion(){
+  const body = document.getElementById("quiz-body");
+  body.innerHTML = "";
+  const o = queue[idx];
+  answeredName = false; answeredClass = false; curOK = true;
+
+  const counters = el("div","counters");
+  counters.appendChild(el("span","pill good", "صح " + right));
+  counters.appendChild(el("span","pill bad", "غلط " + wrong));
+  counters.appendChild(el("span","pill", (idx+1) + " / " + queue.length));
+  body.appendChild(counters);
+
+  const img = el("img","shot");
+  img.src = o.img; img.alt = "";
+  body.appendChild(img);
+
+  // name question
+  body.appendChild(el("div","q","إيه اسم الكائن ده؟"));
+  const nameRow = el("div","opts");
+  shuffle(ORGS).forEach(cand=>{
+    const b = el("button","opt", cand.en);
+    b.type = "button";
+    b.onclick = ()=> pickName(b, cand.id === o.id, o, nameRow);
+    nameRow.appendChild(b);
+  });
+  body.appendChild(nameRow);
+
+  // class question
+  const classQ = el("div","q","وهو تابع لأنهي كلاس؟");
+  const classRow = el("div","opts");
+  shuffle(CLASSES).forEach(c=>{
+    const b = el("button","opt", c);
+    b.type = "button";
+    b.onclick = ()=> pickClass(b, c === o.cls, o, classRow);
+    classRow.appendChild(b);
+  });
+  body.appendChild(classQ);
+  body.appendChild(classRow);
+  classRow.style.opacity = ".45";
+  classRow.style.pointerEvents = "none";
+
+  const verdict = el("div","verdict");
+  verdict.id = "verdict";
+  body.appendChild(verdict);
+
+  const next = el("button","next", idx === queue.length-1 ? "شوف النتيجة" : "التالي");
+  next.id = "next-btn"; next.type = "button"; next.hidden = true;
+  next.onclick = nextQuestion;
+  body.appendChild(next);
+
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+
+function pickName(btn, correct, o, row){
+  if(answeredName) return;
+  answeredName = true;
+  [...row.children].forEach(b=>{
+    b.disabled = true;
+    if(b.textContent === o.en) b.classList.add("right");
+  });
+  if(!correct){ btn.classList.add("wrong"); curOK = false; }
+  const classRow = row.nextElementSibling.nextElementSibling;
+  classRow.style.opacity = "1";
+  classRow.style.pointerEvents = "auto";
+}
+
+function pickClass(btn, correct, o, row){
+  if(answeredClass) return;
+  answeredClass = true;
+  [...row.children].forEach(b=>{
+    b.disabled = true;
+    if(b.textContent === o.cls) b.classList.add("right");
+  });
+  if(!correct){ btn.classList.add("wrong"); curOK = false; }
+
+  if(curOK){ right++; }
+  else { wrong++; missed.push(o); }
+  const v = document.getElementById("verdict");
+  v.textContent = curOK ? "صح ✔" : "غلط ✘ — الصح: " + o.en + " · " + o.cls;
+  v.className = "verdict " + (curOK ? "ok" : "no");
+  document.getElementById("next-btn").hidden = false;
+  document.getElementById("next-btn").scrollIntoView({block:"center", behavior:"smooth"});
+}
+
+function nextQuestion(){
+  idx++;
+  if(idx < queue.length){ renderQuestion(); }
+  else { showResult(); }
+}
+
+function showResult(){
+  document.getElementById("quiz-body").classList.add("hidden");
+  const box = document.getElementById("quiz-result");
+  box.innerHTML = "";
+
+  const card = el("div","card");
+  card.appendChild(el("div","big", right + " من " + queue.length));
+  card.appendChild(el("div","sub", wrong === 0 ? "كلهم صح، تمام" : "غلطت في " + wrong));
+
+  if(missed.length){
+    const t = el("div","q","اللي غلطت فيه:");
+    card.appendChild(t);
+    missed.forEach(o=>{
+      const m = el("div","card");
+      m.style.marginBottom = "12px";
+      const img = el("img","shot");
+      img.src = o.img; img.alt = o.en;
+      m.appendChild(img);
+      m.appendChild(el("div","en", o.en));
+      m.appendChild(el("div","ar", o.ar));
+      m.appendChild(el("div","chip", "Protozoa · " + o.cls));
+      const r1 = el("div","row");
+      r1.appendChild(el("div","lbl","تعرفه من"));
+      r1.appendChild(el("div","val", o.know));
+      m.appendChild(r1);
+      const r2 = el("div","row");
+      r2.appendChild(el("div","lbl","الحبشتكنة"));
+      r2.appendChild(el("div","val trick", o.trick));
+      m.appendChild(r2);
+      card.appendChild(m);
+    });
+  }
+
+  const again = el("button","next","جرّب تاني");
+  again.type = "button";
+  again.onclick = startQuiz;
+  card.appendChild(again);
+
+  box.appendChild(card);
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+
+/* ---------- modes ---------- */
+function setMode(mode){
+  const isReview = mode === "review";
+  document.getElementById("view-review").classList.toggle("hidden", !isReview);
+  document.getElementById("view-quiz").classList.toggle("hidden", isReview);
+  document.getElementById("tab-review").setAttribute("aria-selected", isReview ? "true":"false");
+  document.getElementById("tab-quiz").setAttribute("aria-selected", isReview ? "false":"true");
+  window.scrollTo({top:0});
+  if(!isReview && idx === 0 && !document.getElementById("quiz-body").children.length){ startQuiz(); }
+}
+
+renderReview();
+setMode("review");
+</script>
+</body>
+</html>
