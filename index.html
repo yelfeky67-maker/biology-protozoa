@@ -458,7 +458,7 @@ function renderQuestion(){
   const counters = el("div","counters");
   const pRight = el("span","pill good", "صح " + right); pRight.id = "c-right";
   const pWrong = el("span","pill bad", "غلط " + wrong); pWrong.id = "c-wrong";
-  const pProg = el("span","pill", (idx+1) + " / " + queue.length); pProg.id = "c-prog";
+  const pProg = el("span","pill", (idx+1) + " / " + queue.length); pProg.id = "c-prog"; pProg.dir = "ltr";
   counters.appendChild(pRight); counters.appendChild(pWrong); counters.appendChild(pProg);
   body.appendChild(counters);
 
