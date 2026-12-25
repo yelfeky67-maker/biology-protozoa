@@ -93,26 +93,12 @@
   .pill.good{background:var(--good-soft); color:var(--good)}
   .pill.bad{background:var(--bad-soft); color:var(--bad)}
   .q{font-size:15px; color:var(--muted); font-weight:700; margin:10px 0 6px}
-  .opts{display:flex; flex-wrap:wrap; gap:8px}
-  .opt{
-    appearance:none; font:inherit; font-size:15px; font-weight:600;
-    background:var(--card); color:var(--ink); border:1px solid var(--line);
-    border-radius:12px; padding:10px 14px; cursor:pointer; min-height:44px;
-    direction:ltr;
-  }
-  .opt[data-lang="ar"]{direction:rtl}
-  .opt:disabled{cursor:default; opacity:.85}
-  .opt.right{background:var(--good-soft); border-color:var(--good); color:var(--good); opacity:1}
-  .opt.wrong{background:var(--bad-soft); border-color:var(--bad); color:var(--bad); opacity:1}
   .next{
     width:100%; margin-top:14px; appearance:none; font:inherit; font-weight:800; font-size:17px;
     background:var(--accent); color:#fff; border:0; border-radius:14px; padding:14px; cursor:pointer;
   }
   @media (prefers-color-scheme: dark){ .next{color:#06201b} }
   .next[hidden]{display:none}
-  .verdict{font-weight:800; margin-top:10px}
-  .verdict.ok{color:var(--good)}
-  .verdict.no{color:var(--bad)}
   .big{font-size:26px; font-weight:900; text-align:center; margin:6px 0 4px}
   .sub{text-align:center; color:var(--muted); margin-bottom:14px}
   .hidden{display:none}
@@ -129,6 +115,30 @@
     background:var(--accent); border-color:var(--accent); color:#fff;
   }
   @media (prefers-color-scheme: dark){ .fchip[aria-pressed="true"]{color:#06201b} }
+  .exam-shot{aspect-ratio:auto;height:clamp(156px, 54vw, 286px);object-fit:contain}
+  .exam-form{display:grid;gap:10px}
+  .exam-form .q{margin:3px 0 0}
+  .exam-field{display:grid;gap:3px;min-width:0}
+  .exam-label{font-size:14px;font-weight:800;text-align:right}
+  .exam-input{
+    width:100%;min-width:0;min-height:44px;padding:8px 11px;
+    background:var(--card);color:var(--ink);border:1px solid var(--muted);border-radius:10px;
+    font:inherit;font-size:16px;
+  }
+  .exam-input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .exam-input.ok{background:var(--good-soft);border-color:var(--good)}
+  .exam-input.no{background:var(--bad-soft);border-color:var(--bad)}
+  .exam-feedback{font-size:14px;overflow-wrap:anywhere}
+  .exam-feedback:empty,.exam-status:empty{display:none}
+  .exam-feedback.ok{color:var(--good)}
+  .exam-feedback.no{color:var(--bad)}
+  .exam-form .next{margin-top:4px}
+  .exam-missed{padding:10px 12px;margin-top:10px;border:1px solid var(--line);border-radius:12px}
+  .exam-missed-head{display:flex;gap:10px;align-items:center}
+  .exam-thumb{width:50px;height:50px;object-fit:contain;background:var(--chip);border-radius:8px}
+  .exam-missed-name{font-size:15px;margin:0;overflow-wrap:anywhere}
+  .exam-miss-row{padding-top:8px;margin-top:7px;border-top:1px dashed var(--line)}
+  .exam-miss-row .exam-label{display:block}
   footer{max-width:640px;margin:0 auto;padding:4px 14px 0;color:var(--muted);font-size:13px;text-align:center}
 </style>
 </head>
@@ -407,26 +417,59 @@ function renderReview(){
 }
 
 /* ---------- quiz ---------- */
-let queue = [], pool = ORGS.slice(), filter = "all";
-let idx = 0, right = 0, wrong = 0, missed = [], answeredName = false, answeredClass = false, curOK = true, askClass = true;
+// Exam names and ranks follow the course answer key, separately from the review cards.
+const EXAM_FIELDS = ["اسم الكائن", "Kingdom", "Sub-kingdom", "Phylum", "Class"];
+const EXAM_KEY = {
+  amoeba: ["Amoeba proteus", "Animalia", "Protozoa", "Protozoa", "Sarcodina"],
+  entamoeba: ["Entamoeba histolytica", "Animalia", "Protozoa", "Protozoa", "Sarcodina"],
+  euglena: ["Euglena viridis", "Animalia", "Protozoa", "Protozoa", "Mastigophora"],
+  trypanosoma: ["Trypanosoma sp.", "Animalia", "Protozoa", "Protozoa", "Mastigophora"],
+  paramecium: ["Paramecium caudatum", "Animalia", "Protozoa", "Protozoa", "Ciliophora"],
+  balantidium: ["Balantidium coli", "Animalia", "Protozoa", "Protozoa", "Ciliophora"],
+  plasmodium: ["Plasmodium sp.", "Animalia", "Protozoa", "Protozoa", "Sporozoa"],
+  planaria: ["Planaria sp.", "Animalia", "Metazoa", "Platyhelminthes", "Turbellaria"],
+  fasciola: ["Fasciola gigantica", "Animalia", "Metazoa", "Platyhelminthes", "Trematoda"],
+  schistosoma: ["Schistosoma haematobium", "Animalia", "Metazoa", "Platyhelminthes", "Trematoda"],
+  taenia: ["Taenia saginata", "Animalia", "Metazoa", "Platyhelminthes", "Cestoda"],
+  ascaris: ["Ascaris vitullorum", "Animalia", "Metazoa", "Nematoda", "Ascaridata"],
+  ancylostoma: ["Ancylostoma caninum", "Animalia", "Metazoa", "Nematoda", "Strongylata"],
+  hirudo: ["Hirudo medicinalis", "Animalia", "Metazoa", "Annelida", "Hirudinea"],
+  daphnia: ["Daphnia sp.", "Animalia", "Metazoa", "Arthropoda", "Branchiopoda"],
+  artemia: ["Artemia sp.", "Animalia", "Metazoa", "Arthropoda", "Branchiopoda"],
+  cyclops: ["Cyclops sp.", "Animalia", "Metazoa", "Arthropoda", "Copepoda"],
+  penaeus: ["Penaeus japonicas", "Animalia", "Metazoa", "Arthropoda", "Malacostraca"],
+  neptunus: ["Neptunus pelagicus", "Animalia", "Metazoa", "Arthropoda", "Malacostraca"],
+  periplaneta: ["Periplaneta americana", "Animalia", "Metazoa", "Arthropoda", "Insecta"],
+  rhipicephalus: ["Rhipicephalus sanguineus", "Animalia", "Metazoa", "Arthropoda", "Arachnida"],
+  sarcoptes: ["Sarcoptes scabiei", "Animalia", "Metazoa", "Arthropoda", "Arachnida"],
+  octopus: ["Octopus vulgaris", "Animalia", "Metazoa", "Mollusca", "Cephalopoda"],
+  eremia: ["Eremina desertorum", "Animalia", "Metazoa", "Mollusca", "Gastropoda"],
+  anodonta: ["Anodonta rubens", "Animalia", "Metazoa", "Mollusca", "Bivalvia"]
+};
+// Ignore casing, extra spaces and the optional final period in “sp.”, not spelling.
+function normalizeAnswer(value){
+  return value.trim().toLowerCase().replace(/\s+/g, " ").replace(/\bsp\.$/, "sp");
+}
+let queue = [], filter = "all";
+let idx = 0, right = 0, wrong = 0, missed = [];
 
 function renderFilters(){
   const box = document.getElementById("quiz-filters");
-  box.innerHTML = "";
+  box.replaceChildren();
   const mk = (id, label)=>{
-    const b = el("button","fchip", label);
+    const b = el("button", "fchip", label);
     b.type = "button";
-    b.setAttribute("aria-pressed", filter===id ? "true":"false");
+    b.setAttribute("aria-pressed", String(filter === id));
     b.onclick = ()=>{
-      if(filter===id) return;
+      if(filter === id) return;
+      if(right + wrong > 0 && idx < queue.length && !window.confirm("تغيير المجموعة هيبدأ اختبار جديد. تكمل؟")) return;
       filter = id;
-      pool = id==="all" ? ORGS.slice() : ORGS.filter(o=>o.grp===id);
-      renderFilters();
+      for(const chip of box.children) chip.setAttribute("aria-pressed", String(chip === b));
       startQuiz();
     };
     box.appendChild(b);
   };
-  mk("all","الكل (" + ORGS.length + ")");
+  mk("all", "الكل (" + ORGS.length + ")");
   GROUPS.forEach(g=>{
     const n = ORGS.filter(o=>o.grp===g.id).length;
     if(n) mk(g.id, g.ar + " (" + n + ")");
@@ -434,164 +477,174 @@ function renderFilters(){
 }
 
 function startQuiz(){
-  queue = shuffle(pool);
+  queue = shuffle(filter === "all" ? ORGS : ORGS.filter(o=>o.grp===filter));
   idx = 0; right = 0; wrong = 0; missed = [];
-  const groupsInPool = new Set(pool.map(o=>o.grp));
-  askClass = groupsInPool.size > 1;
-  document.getElementById("quiz-result").innerHTML = "";
+  document.getElementById("quiz-result").replaceChildren();
   document.getElementById("quiz-body").classList.remove("hidden");
   renderQuestion();
 }
 
-function nameOptions(o){
-  const same = shuffle(ORGS.filter(x=>x.grp===o.grp && x.id!==o.id)).slice(0,4);
-  const others = shuffle(ORGS.filter(x=>x.grp!==o.grp)).slice(0, 5 - same.length);
-  return shuffle([o].concat(same, others));
+function fracText(a, b){
+  const node = el("bdi", "", a + " / " + b);
+  node.dir = "ltr";
+  return node;
+}
+
+function answerFeedback(box, correct, expected){
+  box.replaceChildren(el("strong", "", correct ? "✓ صح" : "✗ غلط"));
+  box.classList.add(correct ? "ok" : "no");
+  if(!correct){
+    const answer = el("bdi", "", expected);
+    answer.dir = "ltr";
+    box.append(" · الصح: ", answer);
+  }
 }
 
 function renderQuestion(){
   const body = document.getElementById("quiz-body");
-  body.innerHTML = "";
+  body.replaceChildren();
   const o = queue[idx];
-  answeredName = false; answeredClass = false; curOK = true;
-
-  const counters = el("div","counters");
-  const pRight = el("span","pill good", "صح " + right); pRight.id = "c-right";
-  const pWrong = el("span","pill bad", "غلط " + wrong); pWrong.id = "c-wrong";
-  const pProg = el("span","pill", (idx+1) + " / " + queue.length); pProg.id = "c-prog"; pProg.dir = "ltr";
-  counters.appendChild(pRight); counters.appendChild(pWrong); counters.appendChild(pProg);
+  const counters = el("div", "counters");
+  const progress = el("span", "pill", "العينة ");
+  progress.append(fracText(idx+1, queue.length));
+  const total = el("span", "pill good");
+  const errors = el("span", "pill bad");
+  function updateCounts(){
+    total.replaceChildren("الدرجة ", fracText(right, queue.length * EXAM_FIELDS.length));
+    errors.textContent = "غلط " + wrong;
+  }
+  counters.append(progress, total, errors);
+  updateCounts();
   body.appendChild(counters);
 
-  const img = el("img","shot");
-  img.src = o.img; img.alt = "";
+  const img = el("img", "shot exam-shot");
+  img.src = o.img; img.alt = "صورة العينة " + (idx+1);
   body.appendChild(img);
 
-  // name question
-  body.appendChild(el("div","q","إيه اسم الكائن ده؟"));
-  const nameRow = el("div","opts");
-  nameOptions(o).forEach(cand=>{
-    const b = el("button","opt", cand.en);
-    b.type = "button";
-    b.onclick = ()=> pickName(b, cand.id === o.id, o, nameRow);
-    nameRow.appendChild(b);
-  });
-  body.appendChild(nameRow);
-
-  if(askClass){
-    // group question
-    const classQ = el("div","q","وهو تابع لأنهي مجموعة؟");
-    const classRow = el("div","opts");
-    const opts = shuffle(GROUPS.filter(g=> pool.some(p=>p.grp===g.id)));
-    opts.forEach(g=>{
-      const b = el("button","opt", g.en);
-      b.type = "button";
-      b.onclick = ()=> pickClass(b, g.id === o.grp, o, classRow);
-      classRow.appendChild(b);
+  const form = el("form", "exam-form");
+  form.autocomplete = "off";
+  form.appendChild(el("p", "q", "اكتب الخمس إجابات بالإنجليزي، وبعدها دوس صحّح."));
+  const fields = EXAM_FIELDS.map((label, i)=>{
+    const group = el("div", "exam-field");
+    const caption = el("label", "exam-label", label);
+    const input = el("input", "exam-input");
+    input.id = "exam-" + i;
+    input.type = "text";
+    input.dir = "ltr";
+    input.lang = "en";
+    input.required = true;
+    input.maxLength = 80;
+    input.autocapitalize = "off";
+    input.spellcheck = false;
+    input.setAttribute("autocorrect", "off");
+    input.enterKeyHint = i === EXAM_FIELDS.length-1 ? "done" : "next";
+    caption.htmlFor = input.id;
+    if(i > 0){ caption.dir = "ltr"; caption.lang = "en"; }
+    const feedback = el("div", "exam-feedback");
+    feedback.id = input.id + "-feedback";
+    input.setAttribute("aria-describedby", feedback.id);
+    input.addEventListener("input", ()=> input.setCustomValidity(""));
+    input.addEventListener("keydown", e=>{
+      if(e.key === "Enter" && i < EXAM_FIELDS.length-1 && !input.readOnly && !e.isComposing){
+        e.preventDefault();
+        fields[i+1].input.focus();
+      }
     });
-    body.appendChild(classQ);
-    body.appendChild(classRow);
-    classRow.style.opacity = ".45";
-    classRow.style.pointerEvents = "none";
-  }
-
-  const verdict = el("div","verdict");
-  verdict.id = "verdict";
-  body.appendChild(verdict);
-
-  const next = el("button","next", idx === queue.length-1 ? "شوف النتيجة" : "التالي");
-  next.id = "next-btn"; next.type = "button"; next.hidden = true;
-  next.onclick = nextQuestion;
-  body.appendChild(next);
-
-  window.scrollTo({top:0, behavior:"smooth"});
-}
-
-function pickName(btn, correct, o, row){
-  if(answeredName) return;
-  answeredName = true;
-  [...row.children].forEach(b=>{
-    b.disabled = true;
-    if(b.textContent === o.en) b.classList.add("right");
+    group.append(caption, input, feedback);
+    form.appendChild(group);
+    return {input, feedback};
   });
-  if(!correct){ btn.classList.add("wrong"); curOK = false; }
-  if(askClass){
-    const classRow = row.nextElementSibling.nextElementSibling;
-    classRow.style.opacity = "1";
-    classRow.style.pointerEvents = "auto";
-  } else {
-    finishAnswer(o);
-  }
-}
-
-function pickClass(btn, correct, o, row){
-  if(answeredClass) return;
-  answeredClass = true;
-  [...row.children].forEach(b=>{
-    b.disabled = true;
-    if(b.textContent === groupOf(o.grp).en) b.classList.add("right");
+  const check = el("button", "next", "صحّح الإجابات");
+  check.type = "submit";
+  const status = el("div", "q exam-status");
+  status.setAttribute("role", "status");
+  status.tabIndex = -1;
+  const next = el("button", "next", idx === queue.length-1 ? "شوف النتيجة" : "العينة التالية");
+  next.type = "button";
+  next.hidden = true;
+  next.onclick = ()=>{
+    idx++;
+    if(idx < queue.length) renderQuestion();
+    else showResult();
+  };
+  form.append(check, status, next);
+  form.addEventListener("submit", event=>{
+    event.preventDefault();
+    if(check.hidden) return;
+    const empty = fields.find(({input})=> !input.value.trim());
+    if(empty){
+      empty.input.setCustomValidity("اكتب إجابة في الخانة دي.");
+      empty.input.reportValidity();
+      return;
+    }
+    let correctCount = 0;
+    const mistakes = [];
+    fields.forEach(({input, feedback}, i)=>{
+      const expected = EXAM_KEY[o.id][i];
+      const value = input.value.trim();
+      const correct = normalizeAnswer(value) === normalizeAnswer(expected);
+      input.readOnly = true;
+      input.classList.add(correct ? "ok" : "no");
+      answerFeedback(feedback, correct, expected);
+      if(correct) correctCount++;
+      else mistakes.push({label:EXAM_FIELDS[i], value, expected});
+    });
+    right += correctCount;
+    wrong += mistakes.length;
+    if(mistakes.length) missed.push({number:idx+1, org:o, mistakes});
+    updateCounts();
+    check.hidden = true;
+    status.replaceChildren("صح في العينة دي: ", fracText(correctCount, EXAM_FIELDS.length));
+    next.hidden = false;
+    status.focus({preventScroll:true});
   });
-  if(!correct){ btn.classList.add("wrong"); curOK = false; }
-  finishAnswer(o);
-}
-
-function finishAnswer(o){
-  if(curOK){ right++; }
-  else { wrong++; missed.push(o); }
-  const cr = document.getElementById("c-right");
-  const cw = document.getElementById("c-wrong");
-  if(cr) cr.textContent = "صح " + right;
-  if(cw) cw.textContent = "غلط " + wrong;
-
-  const v = document.getElementById("verdict");
-  v.textContent = "";
-  v.appendChild(document.createTextNode(curOK ? "صح ✔" : "غلط ✘ — الصح: "));
-  if(!curOK){
-    const sp = document.createElement("span");
-    sp.dir = "ltr"; sp.style.display = "inline-block";
-    sp.textContent = o.en + " · " + o.cls;
-    v.appendChild(sp);
-  }
-  v.className = "verdict " + (curOK ? "ok" : "no");
-  const nb = document.getElementById("next-btn");
-  nb.hidden = false;
-  nb.scrollIntoView({block:"center", behavior:"smooth"});
-}
-
-function nextQuestion(){
-  idx++;
-  if(idx < queue.length){ renderQuestion(); }
-  else { showResult(); }
+  body.appendChild(form);
+  window.scrollTo({top:0});
 }
 
 function showResult(){
   document.getElementById("quiz-body").classList.add("hidden");
   const box = document.getElementById("quiz-result");
-  box.innerHTML = "";
-
-  const card = el("div","card");
-  const big = el("div","big");
-  const frac = document.createElement("span");
-  frac.dir = "ltr"; frac.textContent = right + " / " + queue.length;
-  big.appendChild(frac);
-  card.appendChild(big);
-  card.appendChild(el("div","sub", wrong === 0 ? "كلهم صح، تمام" : "غلطت في " + wrong + " من " + queue.length));
-
+  box.replaceChildren();
+  const card = el("div", "card");
+  const title = el("h2", "big", "نتيجة الامتحان");
+  title.tabIndex = -1;
+  const total = el("div", "big");
+  total.append(fracText(right, queue.length * EXAM_FIELDS.length));
+  card.append(title, total, el("div", "sub", wrong ? "صح " + right + " · غلط " + wrong : "كل الإجابات صح!"));
   if(missed.length){
-    card.appendChild(el("div","q","اللي غلطت فيه:"));
-    missed.forEach(o=>{
-      const m = orgCard(o);
-      m.style.marginBottom = "12px";
-      card.appendChild(m);
+    card.appendChild(el("h3", "q", "الخانات اللي غلطت فيها"));
+    missed.forEach(({number, org, mistakes})=>{
+      const item = el("article", "exam-missed");
+      const img = el("img", "exam-thumb");
+      img.src = org.img; img.alt = "صورة العينة " + number; img.loading = "lazy";
+      const heading = el("h4", "exam-missed-name", "العينة " + number + " · ");
+      const name = el("bdi", "", EXAM_KEY[org.id][0]); name.dir = "ltr";
+      heading.appendChild(name);
+      const head = el("div", "exam-missed-head");
+      head.append(img, heading);
+      item.appendChild(head);
+      mistakes.forEach(({label, value, expected})=>{
+        const row = el("div", "exam-miss-row");
+        const yours = el("bdi", "", value); yours.dir = "auto";
+        const expectedText = el("bdi", "", expected); expectedText.dir = "ltr";
+        const yoursLine = el("div", "exam-feedback no", "إجابتك: ");
+        yoursLine.appendChild(yours);
+        const expectedLine = el("div", "exam-feedback ok", "الصح: ");
+        expectedLine.appendChild(expectedText);
+        row.append(el("bdi", "exam-label", label), yoursLine, expectedLine);
+        item.appendChild(row);
+      });
+      card.appendChild(item);
     });
   }
-
-  const again = el("button","next","جرّب تاني");
+  const again = el("button", "next", "جرّب تاني");
   again.type = "button";
   again.onclick = startQuiz;
   card.appendChild(again);
-
   box.appendChild(card);
-  window.scrollTo({top:0, behavior:"smooth"});
+  window.scrollTo({top:0});
+  title.focus({preventScroll:true});
 }
 
 /* ---------- modes ---------- */
